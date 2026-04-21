@@ -1,0 +1,132 @@
+alive = {1: True, 2: True, 3: True, 4: True, 5: True}
+coordinator = [None]
+
+def announce_victory(pid):
+    coordinator[0] = pid
+    print(f"\n>>> Node {pid} becomes COORDINATOR <<<\n")
+
+    print("{:<10} {:<20}".format("Node", "Acknowledgement"))
+    print("-" * 30)
+    for nid in alive:
+        print("{:<10} {:<20}".format(f"Node {nid}", f"Coordinator = {pid}"))
+
+def start_election(pid):
+    print(f"\n[Node {pid}] starts election")
+
+    higher = [n for n in alive if n > pid and alive[n]]
+
+    if not higher:
+        print(f"[Node {pid}] No higher nodes alive")
+        announce_victory(pid)
+        return
+
+    responded = False
+
+    for n in higher:
+        if alive[n]:
+            print(f"[Node {pid}] → Node {n} : ELECTION")
+            print(f"[Node {n}] → Node {pid} : OK")
+
+            responded = True
+            start_election(n)
+            break
+
+    if not responded:
+        announce_victory(pid)
+
+
+# simulate failure
+alive[5] = False
+alive[4] = False
+
+print("Nodes 4 and 5 are DOWN")
+print("Node 2 detects failure and starts election")
+
+start_election(2)
+
+print(f"\nFinal Coordinator: Node {coordinator[0]}")
+
+
+
+
+
+
+
+
+Election Algorithm – Theory
+
+Definition
+An election algorithm is used in distributed systems to select a coordinator or leader among multiple processes when the current coordinator fails.
+
+---
+
+Need
+In a distributed system, one process acts as a coordinator to manage tasks.
+If the coordinator crashes or fails, the system must elect a new coordinator to continue operation.
+
+---
+
+Bully Algorithm
+
+Concept
+In the Bully Algorithm, the process with the highest identifier among all active processes becomes the coordinator.
+
+---
+
+Assumptions
+Each process has a unique identifier
+Higher identifier means higher priority
+All processes know about other processes
+The system can detect process failure
+
+---
+
+Working Steps
+
+1. A process detects that the coordinator has failed
+2. It sends an election message to all processes with higher identifiers
+3. If no higher process responds, it becomes the coordinator
+4. If a higher process responds with an OK message, that process takes over the election
+5. This continues until the highest active process is found
+6. The new coordinator sends a victory message to all processes
+
+---
+
+Example
+
+Consider processes with IDs 1, 2, 3, 4, 5
+If process 5 fails and process 2 starts the election
+
+Process 2 sends election messages to 3 and 4
+Process 3 responds and starts a new election
+Process 3 sends message to 4
+Process 4 responds
+Process 4 becomes the new coordinator
+
+---
+
+Advantages
+
+Simple and easy to understand
+Ensures the highest priority process becomes coordinator
+Works well in small systems
+
+---
+
+Disadvantages
+
+High message overhead due to multiple election messages
+Not efficient for large systems
+Requires knowledge of all processes
+
+---
+
+Key Point
+
+The process with the highest active identifier is always selected as the coordinator.
+
+---
+
+One-line Answer
+
+The Bully Algorithm selects the highest identifier active process as the coordinator by sending election messages to higher processes.
